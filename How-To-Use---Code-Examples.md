@@ -1,6 +1,3 @@
-# CodeHelper.Core.PlaceHolder
-Replace the placeholders in a text with the values of the object
-
 ## Use the plugin as follows:
 
 
