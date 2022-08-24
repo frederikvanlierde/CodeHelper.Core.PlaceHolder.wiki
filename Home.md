@@ -1,4 +1,4 @@
-Welcome to the CodeHelper.Core.Database.SqlServer wiki!
+Welcome to the CodeHelper.Core.PlaceHolder wiki!
 
 ## NuGet
 * [Get the latest NuGet Packages for Visual Studio](https://www.nuget.org/packages/CodeHelper.Core.PlaceHolder)
