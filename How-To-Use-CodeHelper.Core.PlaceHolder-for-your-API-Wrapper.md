@@ -22,83 +22,67 @@ namespace CodeHelper.API.NYTimes
 
 ### 2. The Wrapper Class
 You will recognize the placeholders above as attributes of the Wrapper Class **{SECTION}, {SOURCE}, {APIKEY}**
+The next important part is the **JSON Methdso**  where we call the Replace Extension and give the instance of the class containing the values.  IN this case, we use simply **this**
+
+The other API methods have the same structure, and you will have reduced a lot of code.
+
 ```C#
 using System.Collections.Generic;
 using System.Text.Json;
 using System.Threading.Tasks;
-**using CodeHelper.Core.PlaceHolder;**
+using CodeHelper.Core.PlaceHolder;
 namespace CodeHelper.API.NYTimes
 {
     public class NYTimesWrapper
     {
         #region Properties 
-        [Placeholder("**{APIKEY}**")] public string ApiKey { get; set; } = "";              
-        [Placeholder("**{SOURCE}**")] public string Source { get; set; } = "";
-        [Placeholder("**{SECTION}**")] public string Section { get; set; } = "";
+        private readonly HttpClient _httpClient = new();
+        [Placeholder("{APIKEY}")] public string ApiKey { get; set; } = "";              
+        [Placeholder("{SOURCE}")] public string Source { get; set; } = "";
+        [Placeholder("{SECTION}")] public string Section { get; set; } = "";
         ...
         #endregion
 
         #region Constructors
         public NYTimesWrapper() { }
         #endregion
-}
-```
 
-
-Make sure to give every field you like to use in your email a **Placeholder Attribute**
-
-Next, use the Replace Extension to automatically fill in the placeholders
-
-```C#
-    using CodeHelper.Core.PlaceHolder;
-
-    public class Subscriber
-    {
-        #region Properties
-        [Placeholder("{CONTACTNAME}")]
-        public string ContactName { get; set; }
-
-   
-     [Placeholder("{USERNAME}")]
-        public string UserName { get; set; }
-        #endregion
-    }
-    public class EmailTemplate
-    {
-        #region Properties
-        public string Subject {get; set;}
-        public string EmailBody{get; set;}
-        #endregion
-
-        #region Constructors
-        public EmailTemplate (){}
-        public EmailTemplate (int templateID)
-        {
-            //-- Get Template from Resource Files or Database
-            //-- In case you want to retrieve the EmailTemplate info from a database, have a look at CodeHelper.Core.SqlServer to make your life much 
-                 easier and code much less lines ;)
-        }
-        #endregion
         #region Public Methods
-        public void Send()
+        public async Task<List<Article>> GetLatestArticles(string source = SourceTypes.All, string section = "all")
         {
-             //-- Sending of the email logic
+            this.Source = source.ToLower();
+            this.Section = section.ToLower();
+            return (JsonSerializer.Deserialize<ResultArticles>(await GetJson(Constants.API_URL_ARTICLES_GETLATEST)) ?? new()).Articles;
         }
+
+        public async Task<List<SectionDetail>> GetSections()
+        {
+            return (JsonSerializer.Deserialize<Result>(await GetJson(Constants.API_URL_SECTIONLISTS)) ?? new()).Sections;
+        }
+
+        public async Task<List<Article>> GetTopStories(string section = "home")
+        {
+            this.Section = section;
+            return (JsonSerializer.Deserialize<ResultArticles>(await GetJson(Constants.API_URL_ARTICLES_TOPSTORIES)) ?? new()).Articles;
+        }
+
+
         #endregion
-    }
-```
 
-### The Code 
-```C#
-    using CodeHelper.Core.PlaceHolder;
-
-    Subscriber _subscriber = new(){ContactName = "Frederik", UserName  = "FrederikVanLierde"};
-    EmailTemplate _email = new(emailTemplateID);
-
-    _email.Subject.Replace(_subscriber);
-    _email.Body.Replace(_subscriber);
-    _email.Send();
+       #region Private Methods
+       private async Task<string> GetJson(string apiURL)
+        {
+            //-- By adding using CodeHelper.Core.PlaceHolder, the extension is available --
+            //-- this is the current instance of the class, and the placeholders of the apiUrl will be replaced with the values.
+            apiURL = apiURL.Replace(this);
+            var _task = await _httpClient.GetAsync(apiURL);
+            return await _task.Content.ReadAsStringAsync();
+        }
+       #endregion
+}
 ```
 
 ## Question?
 Frederik van Lierde <https://twitter.com/@frederik_vl/>
+
+Full code for NYTimes with the placeholder package: <https://www.nuget.org/packages/CodeHelper.API.NYTimes>
